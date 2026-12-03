@@ -1,0 +1,20 @@
+{
+  "name": "jingzhou-travel-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "楚韵荆州 - 文旅美食智能推荐平台（移动端部署包）",
+  "scripts": {
+    "postinstall": "echo 提示: 首次使用请执行 npm run setup 安装前后端依赖",
+    "setup": "npm --prefix server install && npm --prefix client install",
+    "build": "npm --prefix client run build && node scripts/sync-dist.js",
+    "start": "node server/app.js",
+    "start:win": "scripts\\start.cmd",
+    "start:sh": "bash scripts/start.sh",
+    "dev": "node launch.js",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

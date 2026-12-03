@@ -1,0 +1,23 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物
+client/dist/
+site/
+
+# 由 tools/sync-static-assets.mjs 生成
+client/public/images/
+client/public/data/
+client/public/vendor/
+client/public/booking/
+
+# 本地缓存与临时目录
+.npmcache/
+client/.tmp/
+.edge-profile/
+*.log
+
+# 系统文件
+Thumbs.db
+.DS_Store

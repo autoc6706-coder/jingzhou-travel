@@ -1,0 +1,16 @@
+{
+  "name": "jingzhou-travel-server",
+  "version": "1.0.0",
+  "description": "荆州文旅美食与身份推送数据库 - 后端服务",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "init-db": "node db/init.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "sql.js": "^1.12.0"
+  }
+}

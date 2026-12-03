@@ -1,0 +1,269 @@
+/* ===== Tailwind（已关闭 preflight，不影响 Element Plus 与既有主题） ===== */
+@tailwind base;
+@tailwind components;
+
+/* 楚文化主题配色 */
+:root {
+  --primary-color: #8B0000;       /* 楚红 - 主色 */
+  --primary-dark: #5C0000;        /* 深楚红 */
+  --primary-light: #B22222;       /* 浅楚红 */
+  --secondary-color: #DAA520;     /* 金色 - 辅助色 */
+  --secondary-light: #FFD700;     /* 亮金色 */
+  --accent-color: #2F4F4F;        /* 青铜色 */
+  --accent-light: #4A7C7C;        /* 浅青铜 */
+  
+  --bg-page: #FFF8F0;             /* 米黄背景 */
+  --bg-card: #FFFFFF;             /* 卡片白 */
+  --bg-gold: #FFF9E6;             /* 金色浅背景 */
+  
+  --text-primary: #1a1a1a;        /* 主文字 */
+  --text-secondary: #666666;      /* 次文字 */
+  --text-muted: #999999;          /* 弱化文字 */
+  
+  --border-color: #F0E6D6;        /* 边框色 */
+  --border-gold: #E8D5A3;         /* 金色边框 */
+  
+  --shadow-sm: 0 2px 8px rgba(139, 0, 0, 0.08);
+  --shadow-md: 0 4px 16px rgba(139, 0, 0, 0.12);
+  --shadow-lg: 0 8px 24px rgba(139, 0, 0, 0.16);
+  
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-page);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-gold);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--secondary-color);
+}
+
+/* 楚纹装饰边框 */
+.chu-border {
+  border: 2px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  position: relative;
+}
+
+.chu-border::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 20px;
+  right: 20px;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--secondary-color), transparent);
+}
+
+/* 金色按钮风格 */
+.btn-gold {
+  background: linear-gradient(135deg, var(--secondary-color), var(--secondary-light));
+  color: var(--primary-dark);
+  border: none;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(218, 165, 32, 0.4);
+}
+
+/* 卡片通用样式 */
+.card-chu {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.card-chu:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
+}
+
+/* 标签样式 */
+.tag-chu {
+  display: inline-block;
+  padding: 2px 10px;
+  background: var(--bg-gold);
+  color: var(--primary-color);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border-gold);
+}
+
+/* 标题装饰 */
+.section-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-title::before {
+  content: '';
+  width: 4px;
+  height: 24px;
+  background: linear-gradient(to bottom, var(--secondary-color), var(--primary-color));
+  border-radius: 2px;
+}
+
+/* 空状态 */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+
+.empty-state .empty-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+/* ===== Tailwind 工具类（放在最后，保证工具类优先级高于项目样式） ===== */
+@tailwind utilities;
+
+/* ===================================================================
+   滚动渐入动效（配合 v-reveal 指令）
+   关键：元素【默认可见】。只有 JS 确认支持 IntersectionObserver 后，
+   才会补上 .reveal-init 隐藏初始态 —— 脚本不执行时绝不白屏。
+   仅动画 opacity / transform，走 GPU 合成层，不触发重排。
+   =================================================================== */
+.reveal-init {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  will-change: opacity, transform;
+}
+
+.reveal-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 0.64s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 0.64s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 兜底：用户要求减少动效时，强制保持可见 */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-init {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* 移动端触摸滚动优化 */
+@media (hover: none) {
+  .card-chu:hover {
+    transform: none;
+  }
+}
+
+/* ===================================================================
+   长辈模式（适老化）：开启后全局字体放大、行高加大、点击区域加大。
+   通过 <html class="elder-mode"> 开关，关闭后界面与原版完全一致。
+   =================================================================== */
+html.elder-mode {
+  font-size: 120%; /*  rem 体系整体放大，Element Plus 组件同步受益  */
+}
+
+html.elder-mode body {
+  font-size: 18px;
+  line-height: 1.85;
+}
+
+/* 常见小字提到更易读的字号 */
+html.elder-mode .tag-chu,
+html.elder-mode .footer-sub,
+html.elder-mode .app-footer {
+  font-size: 15px;
+}
+
+html.elder-mode .section-title {
+  font-size: 30px;
+}
+
+/* 导航与按钮加大，方便长辈点按 */
+html.elder-mode .nav-item {
+  font-size: 17px;
+  padding: 10px 18px;
+}
+
+html.elder-mode .el-button {
+  font-size: 17px;
+  padding: 14px 22px;
+  height: auto;
+}
+
+html.elder-mode .el-input__inner,
+html.elder-mode .el-select__wrapper {
+  font-size: 17px;
+  min-height: 48px;
+}
+
+/* 卡片留白更从容 */
+html.elder-mode .card-chu {
+  border-radius: 18px;
+}
+
+/* 语音播报按钮通用样式 */
+.speak-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-gold);
+  background: var(--bg-gold);
+  color: var(--primary-dark);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.speak-btn:hover {
+  background: var(--secondary-light);
+}
+
+html.elder-mode .speak-btn {
+  font-size: 16px;
+  padding: 10px 18px;
+}

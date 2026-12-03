@@ -1,0 +1,55 @@
+# 方案 C 示例：Nginx 托管前端静态文件 + /api 反向代理到 Node 后端
+#
+# 使用步骤：
+#   1. 上传 client/dist 到 /var/www/jingzhou
+#   2. 把本文件放到 /etc/nginx/conf.d/jingzhou.conf 并改 server_name
+#   3. nginx -t && systemctl reload nginx
+#   4. 后端单独运行：node server/app.js（监听 127.0.0.1:3000）
+
+server {
+    listen 80;
+    server_name your-domain.com;   # 改成你的域名或服务器 IP
+
+    root  /var/www/jingzhou;       # client/dist 的内容
+    index index.html;
+
+    # 单页应用 history 模式回退
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 带 hash 的静态资源长缓存
+    location /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # 接口反代到 Node
+    location /api/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+}
+
+# ------------------------------------------------------------------
+# HTTPS（推荐）：浏览器的定位 API 只在安全上下文可用，
+# 想让手机端「实时定位 / 就近推荐」完整生效，请务必上 HTTPS。
+#
+#   server {
+#       listen 443 ssl http2;
+#       server_name your-domain.com;
+#       ssl_certificate     /etc/nginx/certs/fullchain.pem;
+#       ssl_certificate_key /etc/nginx/certs/privkey.pem;
+#       # 其余 location 与上面一致
+#   }
+#
+# 没有域名也可用「IP + 自签证书」或内网穿透工具临时验证。
+# ------------------------------------------------------------------

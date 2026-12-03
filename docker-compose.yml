@@ -1,0 +1,16 @@
+# 一键起服务（含数据卷持久化）
+#   docker compose up -d --build
+#   手机访问 http://<服务器IP>:3000
+services:
+  jingzhou-travel:
+    build: .
+    image: jingzhou-travel:latest
+    container_name: jingzhou-travel
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    volumes:
+      # 数据库文件落宿主机，重启不丢数据
+      - ./server/db:/app/server/db
+    restart: unless-stopped

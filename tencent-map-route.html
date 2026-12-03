@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>楚韵荆州 · 游览路线地图（腾讯地图）</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+    background: #FFF8F0;
+    color: #1a1a1a;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .panel {
+    width: 340px;
+    flex: 0 0 340px;
+    background: #fff;
+    border-right: 1px solid #E8D5A3;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-head {
+    padding: 16px 18px;
+    background: linear-gradient(135deg, #5C0000 0%, #8B0000 100%);
+    color: #fff;
+  }
+  .panel-head h1 { margin: 0 0 4px; font-size: 17px; letter-spacing: 1px; }
+  .panel-head p { margin: 0; font-size: 12px; opacity: .82; line-height: 1.6; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: #F0E6D6;
+    border-bottom: 1px solid #F0E6D6;
+  }
+  .stat { background: #fff; padding: 10px 6px; text-align: center; }
+  .stat b { display: block; font-size: 16px; color: #8B0000; line-height: 1.3; }
+  .stat span { font-size: 11px; color: #999; }
+  .list { flex: 1; overflow-y: auto; padding: 12px 14px 20px; }
+  .stop {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px dashed #F0E6D6;
+  }
+  .stop:last-child { border-bottom: none; }
+  .no {
+    flex: 0 0 24px; height: 24px; border-radius: 50%;
+    background: #8B0000; color: #fff; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stop-body { flex: 1; min-width: 0; }
+  .stop-body h3 { margin: 0 0 3px; font-size: 14px; }
+  .stop-body .theme {
+    display: inline-block; font-size: 11px; color: #0f766e;
+    background: rgba(52,211,153,.14); padding: 1px 7px; border-radius: 999px; margin-bottom: 4px;
+  }
+  .stop-body p { margin: 0; font-size: 12px; color: #666; line-height: 1.6; }
+  .map-wrap { flex: 1; position: relative; min-width: 0; }
+  #map { width: 100%; height: 100%; }
+  .badge {
+    position: absolute; right: 12px; bottom: 12px; z-index: 5;
+    background: rgba(255,255,255,.94); border: 1px solid #E8D5A3; border-radius: 8px;
+    padding: 7px 11px; font-size: 11px; color: #666; line-height: 1.6;
+    box-shadow: 0 4px 14px rgba(139,0,0,.12); max-width: 62%;
+  }
+  .badge b { color: #8B0000; }
+  #status {
+    position: absolute; left: 12px; top: 12px; z-index: 5;
+    background: rgba(255,255,255,.94); border: 1px solid #E8D5A3; border-radius: 8px;
+    padding: 7px 11px; font-size: 12px; color: #666;
+    box-shadow: 0 4px 14px rgba(139,0,0,.12);
+  }
+  @media (max-width: 760px) {
+    body { flex-direction: column-reverse; }
+    .panel { width: 100%; flex: 0 0 46%; border-right: none; border-top: 1px solid #E8D5A3; }
+    .map-wrap { flex: 1 1 54%; }
+  }
+</style>
+
+<!-- 1. 加载 SDK 之前先配置代理（密钥代理模式，前端不出现任何 key） -->
+<script type="text/javascript">
+  window._TMapSecurityConfig = {
+    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
+  };
+</script>
+<!-- 2. 从官方 CDN 加载 SDK，不带 key 参数 -->
+<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
+</head>
+<body>
+  <aside class="panel">
+    <div class="panel-head">
+      <h1>楚韵荆州 · 游览路线</h1>
+      <p>线路由平台按站点真实坐标就近排序生成，覆盖景点 / 历史 / 美食 / 风情四类主题</p>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div id="status">正在加载腾讯地图…</div>
+    <div class="badge">
+      底图：<b>腾讯地图</b> · 坐标系 GCJ-02<br>
+      路线连点为行程顺序示意，实际导航请以腾讯地图规划为准
+    </div>
+  </div>
+
+<script>
+/* ------------------------------------------------------------------
+   路线数据：优先从已部署的平台接口实时获取；
+   取不到时回退到内置示例，保证地图始终可看。
+   ------------------------------------------------------------------ */
+const API = 'https://jingzhou-travel.app.workbuddy.host/api/geo/route';
+
+const FALLBACK_ROUTE = {
+  origin: '荆州市中心',
+  originPoint: { lat: 30.3356, lng: 112.241 },
+  summary: { totalKm: 12.94, totalText: '6 小时 16 分钟', stopCount: 6, themeCount: 4 },
+  stops: [
+    { o: 1, t: '荆州马拉松赛事', lat: 30.3301, lng: 112.2406, a: '起点：荆州体育中心', km: 0.61, stay: 30, th: '风土人情' },
+    { o: 2, t: '早堂面',         lat: 30.3183, lng: 112.2508, a: '沙市区各大面馆',     km: 1.64, stay: 45, th: '特色美食' },
+    { o: 3, t: '章华寺',         lat: 30.3119, lng: 112.2547, a: '荆州市沙市区章华大道', km: 0.80, stay: 75, th: '文旅景点/历史文化' },
+    { o: 4, t: '万寿园',         lat: 30.2956, lng: 112.2461, a: '荆州市沙市区荆江大堤', km: 1.99, stay: 75, th: '文旅景点/历史文化' },
+    { o: 5, t: '三国荆州故事',   lat: 30.3489, lng: 112.1996, a: '荆州市荆州区',       km: 7.42, stay: 45, th: '历史文化' },
+    { o: 6, t: '张居正故居',     lat: 30.3521, lng: 112.2029, a: '荆州区荆南路2号',   km: 0.48, stay: 75, th: '文旅景点/历史文化' }
+  ]
+};
+
+async function loadRoute() {
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 30.3356, lng: 112.241, maxStops: 6, mode: 'drive' })
+    });
+    const json = await res.json();
+    if (json.code !== 0) throw new Error('bad code');
+    const d = json.data;
+    return {
+      origin: d.origin.name,
+      originPoint: { lat: d.origin.lat, lng: d.origin.lng },
+      summary: {
+        totalKm: d.summary.totalKm,
+        totalText: d.summary.totalText,
+        stopCount: d.summary.stopCount,
+        themeCount: d.summary.themeCount
+      },
+      stops: d.stops.map((s) => ({
+        o: s.order, t: s.title, lat: s.lat, lng: s.lng,
+        a: s.address, km: s.legKm, stay: s.stayMin, th: s.themeNames.join('/')
+      }))
+    };
+  } catch (e) {
+    document.getElementById('status').innerHTML = '接口不可达，已使用内置示例路线';
+    return FALLBACK_ROUTE;
+  }
+}
+
+/* 生成带序号的图钉图标（内联 SVG，不引用任何官方 demo 图片资源） */
+function pinIcon(n, color) {
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="40" viewBox="0 0 30 40">' +
+    '<path d="M15 1C7.3 1 1 7.2 1 14.8 1 25.3 15 39 15 39s14-13.7 14-24.2C29 7.2 22.7 1 15 1z" ' +
+    'fill="' + color + '" stroke="#ffffff" stroke-width="2"/>' +
+    '<text x="15" y="20" font-size="13" font-weight="700" fill="#ffffff" ' +
+    'text-anchor="middle" font-family="sans-serif">' + n + '</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/* 依据坐标跨度估算合适的缩放级别（不依赖不确定的 API） */
+function zoomForSpan(minLat, maxLat, minLng, maxLng) {
+  const w = Math.max(document.getElementById('map').clientWidth, 320);
+  const h = Math.max(document.getElementById('map').clientHeight, 320);
+  const spanLng = Math.max(maxLng - minLng, 0.01);
+  const spanLat = Math.max(maxLat - minLat, 0.01);
+  const zLng = Math.log2((360 * w) / (256 * spanLng * 1.6));
+  const zLat = Math.log2((180 * h) / (256 * spanLat * 1.6));
+  return Math.max(10, Math.min(16, Math.floor(Math.min(zLng, zLat))));
+}
+
+function renderSidebar(route) {
+  const s = route.summary;
+  document.getElementById('stats').innerHTML =
+    '<div class="stat"><b>' + s.stopCount + '</b><span>个站点</span></div>' +
+    '<div class="stat"><b>' + s.totalKm + '</b><span>公里</span></div>' +
+    '<div class="stat"><b>' + s.themeCount + '</b><span>类主题</span></div>';
+
+  document.getElementById('list').innerHTML =
+    '<div style="font-size:12px;color:#999;padding:2px 0 8px">起点：' + route.origin +
+    ' · 预计全程 ' + s.totalText + '</div>' +
+    route.stops.map((x) =>
+      '<div class="stop">' +
+        '<div class="no">' + x.o + '</div>' +
+        '<div class="stop-body">' +
+          '<h3>' + x.t + '</h3>' +
+          '<span class="theme">' + x.th + '</span>' +
+          '<p>距上一站 ' + x.km + ' km · 建议停留 ' + x.stay + ' 分钟' +
+          (x.a ? '<br>' + x.a : '') + '</p>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+}
+
+(async function main() {
+  const route = await loadRoute();
+  renderSidebar(route);
+
+  const statusEl = document.getElementById('status');
+
+  if (typeof TMap === 'undefined') {
+    statusEl.innerHTML = '腾讯地图 SDK 未能加载，请检查网络后刷新';
+    return;
+  }
+
+  const pts = [route.originPoint].concat(route.stops);
+  const lats = pts.map((p) => p.lat);
+  const lngs = pts.map((p) => p.lng);
+  const minLat = Math.min.apply(null, lats), maxLat = Math.max.apply(null, lats);
+  const minLng = Math.min.apply(null, lngs), maxLng = Math.max.apply(null, lngs);
+
+  const center = new TMap.LatLng((minLat + maxLat) / 2, (minLng + maxLng) / 2);
+
+  const map = new TMap.Map('map', {
+    center: center,
+    zoom: zoomForSpan(minLat, maxLat, minLng, maxLng)
+  });
+
+  // ---- 站点图钉 ----
+  const styles = {};
+  const geometries = [];
+
+  styles['origin'] = new TMap.MarkerStyle({
+    width: 30, height: 40, anchor: { x: 15, y: 38 }, src: pinIcon('起', '#0f766e')
+  });
+  geometries.push({
+    id: 'origin', styleId: 'origin',
+    position: new TMap.LatLng(route.originPoint.lat, route.originPoint.lng)
+  });
+
+  route.stops.forEach((s) => {
+    const sid = 'st' + s.o;
+    styles[sid] = new TMap.MarkerStyle({
+      width: 30, height: 40, anchor: { x: 15, y: 38 }, src: pinIcon(s.o, '#8B0000')
+    });
+    geometries.push({ id: sid, styleId: sid, position: new TMap.LatLng(s.lat, s.lng) });
+  });
+
+  const markers = new TMap.MultiMarker({ map: map, styles: styles, geometries: geometries });
+
+  // ---- 行程连线 ----
+  const lineStyle = new TMap.PolylineStyle({ color: '#22d3ee', width: 5, borderWidth: 2, borderColor: '#0f766e' });
+  const lines = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    lines.push({
+      id: 'leg' + (i + 1),
+      styleId: 'route',
+      paths: [new TMap.LatLng(pts[i].lat, pts[i].lng), new TMap.LatLng(pts[i + 1].lat, pts[i + 1].lng)]
+    });
+  }
+  new TMap.MultiPolyline({ map: map, styles: { route: lineStyle }, geometries: lines });
+
+  // ---- 点击图钉查看详情 ----
+  const info = new TMap.InfoWindow({
+    map: map,
+    position: center,
+    offset: { x: 0, y: -44 },
+    content: '',
+    enableCustom: false
+  });
+
+  markers.on('click', (evt) => {
+    const id = evt.geometry && evt.geometry.id;
+    let title = '起点 · ' + route.origin;
+    let desc = '行程自此出发';
+    if (id && id.indexOf('st') === 0) {
+      const s = route.stops.find((x) => 'st' + x.o === id);
+      if (s) {
+        title = s.o + '. ' + s.t;
+        desc = s.th + ' · 距上一站 ' + s.km + ' km · 建议停留 ' + s.stay + ' 分钟' + (s.a ? '<br>' + s.a : '');
+      }
+    }
+    info.setPosition(evt.geometry.position);
+    info.setContent(
+      '<div style="padding:8px 12px;font-family:sans-serif;max-width:220px">' +
+      '<div style="font-weight:700;color:#8B0000;margin-bottom:4px">' + title + '</div>' +
+      '<div style="font-size:12px;color:#666;line-height:1.6">' + desc + '</div></div>'
+    );
+    info.open();
+  });
+
+  map.on('click', () => info.close());
+
+  statusEl.innerHTML = '已加载 ' + route.stops.length + ' 个站点';
+  setTimeout(() => { statusEl.style.display = 'none'; }, 2600);
+})();
+</script>
+</body>
+</html>

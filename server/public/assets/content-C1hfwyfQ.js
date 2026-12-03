@@ -1,0 +1,1 @@
+import{D as t}from"./index-BlW-VOQK.js";function o(e){return t({url:"/content",method:"get",params:e})}function r(e){return t({url:`/content/${e}`,method:"get"})}function s(){return t({url:"/content/stats/categories",method:"get"})}function a(){return t({url:"/content/stats/tags",method:"get"})}export{o as a,a as b,r as c,s as g};
