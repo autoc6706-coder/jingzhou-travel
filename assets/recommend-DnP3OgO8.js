@@ -1,0 +1,1 @@
+import{D as e}from"./index-uoXEbcYH.js";function r(t,o){return e({url:`/recommend/${t}`,method:"get",params:o})}function u(){return e({url:"/recommend/quiz/questions",method:"get"})}export{u as a,r as g};
